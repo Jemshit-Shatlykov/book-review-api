@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 
 import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -96,5 +97,21 @@ public class ReviewControllerTest {
         mockMvc.perform(delete("/reviews/{id}", reviewOwnedByTestuser2.getId())
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void deletingReviews_withAdminToken_returns200() throws Exception{
+        String adminToken = jwtService.generateToken("testadmin");
+
+        Review reviewTestuser2 = reviewRepository.findAll().stream()
+                        .filter(r -> r.getUser().getUsername().equals("testuser2"))
+                        .findFirst()
+                        .orElseThrow();
+
+        mockMvc.perform(delete("/reviews/{id}", reviewTestuser2.getId())
+                .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk());
+
+        assertTrue(reviewRepository.findById(reviewTestuser2.getId()).isEmpty());
     }
 }
